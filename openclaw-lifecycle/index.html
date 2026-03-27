@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenClaw Lifecycle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            background: #0d1117;
+            color: #c9d1d9;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        nav {
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #30363d;
+        }
+        nav a {
+            color: #58a6ff;
+            text-decoration: none;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+            color: #58a6ff;
+        }
+        .subtitle {
+            color: #8b949e;
+            margin-bottom: 2rem;
+        }
+        h2 {
+            color: #f0f6fc;
+            margin: 2rem 0 1rem;
+            font-size: 1.4rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #30363d;
+        }
+        h3 {
+            color: #c9d1d9;
+            margin: 1.5rem 0 0.75rem;
+            font-size: 1.1rem;
+        }
+        p {
+            margin-bottom: 1rem;
+            color: #c9d1d9;
+        }
+        ul, ol {
+            margin: 1rem 0 1rem 1.5rem;
+            color: #c9d1d9;
+        }
+        li {
+            margin-bottom: 0.5rem;
+        }
+        code {
+            background: #161b22;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #f0883e;
+        }
+        pre {
+            background: #161b22;
+            padding: 1rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 1rem 0;
+            border: 1px solid #30363d;
+        }
+        pre code {
+            background: none;
+            padding: 0;
+            color: #c9d1d9;
+        }
+        .file-list {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 1rem 1.5rem;
+            margin: 1rem 0;
+        }
+        .file-list li {
+            color: #8b949e;
+        }
+        .file-list strong {
+            color: #58a6ff;
+        }
+        .note {
+            background: #1f2428;
+            border-left: 3px solid #58a6ff;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 0 6px 6px 0;
+        }
+        .warning {
+            background: #1f2428;
+            border-left: 3px solid #f0883e;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 0 6px 6px 0;
+        }
+        footer {
+            margin-top: 3rem;
+            padding-top: 1rem;
+            border-top: 1px solid #30363d;
+            text-align: center;
+            color: #8b949e;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav>
+            <a href="../">← Documentation Home</a>
+        </nav>
+
+        <h1>OpenClaw Lifecycle</h1>
+        <p class="subtitle">How OpenClaw works — main files, transcript storage, and memory</p>
+
+        <h2>Overview</h2>
+        <p>OpenClaw is an AI agent framework that runs as a gateway service. It connects to messaging platforms (Discord, Telegram, WhatsApp, etc.) and manages persistent conversations with memory across sessions. The agent operates from a workspace directory and maintains context using a layered memory system.</p>
+
+        <h2>Main Files</h2>
+        <p>OpenClaw uses a workspace directory (default: <code>~/.openclaw/workspace</code>) containing configuration and memory files. These are loaded at the start of every session:</p>
+
+        <div class="file-list">
+            <ul>
+                <li><strong>AGENTS.md</strong> — Operating instructions, memory rules, and session startup sequence</li>
+                <li><strong>SOUL.md</strong> — Persona, tone, and boundaries</li>
+                <li><strong>USER.md</strong> — User profile (name, preferences, context)</li>
+                <li><strong>IDENTITY.md</strong> — Agent name, emoji, vibe</li>
+                <li><strong>TOOLS.md</strong> — Local tool conventions and notes</li>
+                <li><strong>HEARTBEAT.md</strong> — Optional checklist for periodic heartbeat tasks</li>
+                <li><strong>BOOTSTRAP.md</strong> — First-run setup ritual (deleted after use)</li>
+                <li><strong>MEMORY.md</strong> — Curated long-term memory</li>
+                <li><strong>memory/YYYY-MM-DD.md</strong> — Daily session logs</li>
+            </ul>
+        </div>
+
+        <div class="note">
+            <strong>Note:</strong> These files are plain Markdown. The model "remembers" only what gets written to disk. OpenClaw does not have an internal database — everything persists in the workspace.
+        </div>
+
+        <h2>Transcript Storage</h2>
+        <p>Session transcripts are stored separately from the workspace, under <code>~/.openclaw/agents/&lt;agentId&gt;/sessions/</code>:</p>
+
+        <ul>
+            <li><strong>sessions.json</strong> — Session metadata store (keys, timestamps, settings)</li>
+            <li><strong>&lt;sessionId&gt;.jsonl</strong> — Full conversation transcript in JSON Lines format</li>
+        </ul>
+
+        <h3>Session Keys</h3>
+        <p>Sessions are identified by keys that encode the conversation type:</p>
+        <ul>
+            <li><code>agent:&lt;agentId&gt;:main</code> — Direct messages (shared by default)</li>
+            <li><code>agent:&lt;agentId&gt;:&lt;channel&gt;:group:&lt;id&gt;</code> — Group chats</li>
+            <li><code>cron:&lt;job.id&gt;</code> — Isolated cron job sessions</li>
+            <li><code>hook:&lt;uuid&gt;</code> — Webhook sessions</li>
+        </ul>
+
+        <h3>Session Lifecycle</h3>
+        <ol>
+            <li><strong>Creation:</strong> Sessions are created on first inbound message</li>
+            <li><strong>Active:</strong> Messages are appended to the JSONL transcript</li>
+            <li><strong>Reset:</strong> Daily reset at 4 AM local time, or via <code>/new</code> / <code>/reset</code> commands</li>
+            <li><strong>Maintenance:</strong> Old sessions are pruned (default: after 30 days, max 500 entries)</li>
+        </ol>
+
+        <h3>Message Flow</h3>
+        <pre><code>Inbound message
+  → Routing/bindings → session key
+  → Queue (if run is active)
+  → Agent run (streaming + tools)
+  → Outbound replies</code></pre>
+
+        <h2>Memory System</h2>
+        <p>OpenClaw uses a two-layer memory system to maintain continuity across sessions:</p>
+
+        <h3>Layer 1: Daily Memory Logs</h3>
+        <p><code>memory/YYYY-MM-DD.md</code> — Append-only daily logs of what happened. Read at session start (today + yesterday) for context.</p>
+
+        <h3>Layer 2: Long-Term Memory</h3>
+        <p><code>MEMORY.md</code> — Curated, distilled memories. Only loaded in private main sessions (not group chats for security).</p>
+
+        <h3>Memory Tools</h3>
+        <ul>
+            <li><strong>memory_search</strong> — Semantic recall over indexed snippets</li>
+            <li><strong>memory_get</strong> — Targeted read of specific file/line ranges</li>
+        </ul>
+
+        <h3>Automatic Memory Flush</h3>
+        <p>When a session nears auto-compaction (context window filling up), OpenClaw runs a silent "memory flush" turn — the model is prompted to write durable notes to disk before context is compacted. This is:</p>
+        <ul>
+            <li>Silent (user never sees it)</li>
+            <li>Triggered when ~4,000 tokens remain in context</li>
+            <li>One flush per compaction cycle</li>
+        </ul>
+
+        <div class="warning">
+            <strong>Security note:</strong> MEMORY.md is only loaded in direct/private sessions. Group chats intentionally do not get long-term memory access to prevent information leakage between users.
+        </div>
+
+        <h2>Session Startup Sequence</h2>
+        <p>At the start of each session, OpenClaw:</p>
+        <ol>
+            <li>Loads workspace bootstrap files (AGENTS.md, SOUL.md, USER.md, etc.)</li>
+            <li>Reads today's and yesterday's daily memory logs</li>
+            <li>Loads MEMORY.md (private sessions only)</li>
+            <li>Creates or resumes the session using the session key</li>
+            <li>Appends all turns to the JSONL transcript</li>
+        </ol>
+
+        <h2>Compaction</h2>
+        <p>When the context window approaches capacity, OpenClaw automatically compacts the conversation:</p>
+        <ul>
+            <li>Older tool results are trimmed from in-memory context</li>
+            <li>A summary is inserted to preserve the gist</li>
+            <li>The JSONL transcript is NOT rewritten (full history preserved)</li>
+            <li>Memory flush runs before compaction to persist important info</li>
+        </ul>
+
+        <footer>
+            <a href="../">← Back to Documentation</a>
+        </footer>
+    </div>
+</body>
+</html>
